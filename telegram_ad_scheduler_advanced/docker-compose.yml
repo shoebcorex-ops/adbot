@@ -1,0 +1,116 @@
+version: "3.8"
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: telegram_ad_scheduler_db
+    environment:
+      POSTGRES_DB: telegram_scheduler
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: securepassword
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    restart: always
+    healthcheck:
+      test: ["CMD-SHEEP", "pg_isready", "-U", "postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: telegram_ad_scheduler_redis
+    ports:
+      - "6379:6379"
+    restart: always
+
+  web:
+    build: .
+    container_name: telegram_ad_scheduler_api
+    command: uvicorn app.api.main:app --host 0.0.0.0 --port 3000
+    volumes:
+      - .:/app
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://postgres:securepassword@db:5432/telegram_scheduler
+      - REDIS_URL=redis://redis:6379/0
+      - TELEGRAM_SESSION_ENCRYPTION_KEY=dGhpcy1pcy1hLXNlY3VyZS0zMi1ieXRlLWtleS1mb3ItZmVybmV0LWVuY3J5cHRpb24=
+      - JWT_SECRET=superjwtsecret
+      - BOT_TOKEN=123456789:ABCdefGhIJKlmNoPQRsTUVwxyZ
+      - APP_SECRET_KEY=appsecret
+    ports:
+      - "3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    restart: always
+
+  bot:
+    build: .
+    container_name: telegram_ad_scheduler_bot
+    command: python -m app.bot.loader
+    volumes:
+      - .:/app
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://postgres:securepassword@db:5432/telegram_scheduler
+      - REDIS_URL=redis://redis:6379/0
+      - TELEGRAM_SESSION_ENCRYPTION_KEY=dGhpcy1pcy1hLXNlY3VyZS0zMi1ieXRlLWtleS1mb3ItZmVybmV0LWVuY3J5cHRpb24=
+      - BOT_TOKEN=123456789:ABCdefGhIJKlmNoPQRsTUVwxyZ
+      - APP_SECRET_KEY=appsecret
+    depends_on:
+      - db
+      - redis
+    restart: always
+
+  worker:
+    build: .
+    container_name: telegram_ad_scheduler_worker
+    command: celery -A app.tasks.celery_app worker --loglevel=info -Q delivery
+    volumes:
+      - .:/app
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://postgres:securepassword@db:5432/telegram_scheduler
+      - REDIS_URL=redis://redis:6379/0
+      - TELEGRAM_SESSION_ENCRYPTION_KEY=dGhpcy1pcy1hLXNlY3VyZS0zMi1ieXRlLWtleS1mb3ItZmVybmV0LWVuY3J5cHRpb24=
+      - BOT_TOKEN=123456789:ABCdefGhIJKlmNoPQRsTUVwxyZ
+      - APP_SECRET_KEY=appsecret
+    depends_on:
+      - db
+      - redis
+    restart: always
+
+  beat:
+    build: .
+    container_name: telegram_ad_scheduler_beat
+    command: celery -A app.tasks.celery_app beat --loglevel=info
+    volumes:
+      - .:/app
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://postgres:securepassword@db:5432/telegram_scheduler
+      - REDIS_URL=redis://redis:6379/0
+      - TELEGRAM_SESSION_ENCRYPTION_KEY=dGhpcy1pcy1hLXNlY3VyZS0zMi1ieXRlLWtleS1mb3ItZmVybmV0LWVuY3J5cHRpb24=
+      - BOT_TOKEN=123456789:ABCdefGhIJKlmNoPQRsTUVwxyZ
+      - APP_SECRET_KEY=appsecret
+    depends_on:
+      - db
+      - redis
+    restart: always
+
+  nginx:
+    image: nginx:alpine
+    container_name: telegram_ad_scheduler_nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./certs:/etc/nginx/certs:ro
+    depends_on:
+      - web
+    restart: always
+
+volumes:
+  postgres_data:

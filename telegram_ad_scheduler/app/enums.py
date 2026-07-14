@@ -1,0 +1,48 @@
+from enum import Enum
+
+
+class AccountStatus(str, Enum):
+    PENDING = "PENDING"
+    ACTIVE = "ACTIVE"
+    DISCONNECTED = "DISCONNECTED"
+    SESSION_REVOKED = "SESSION_REVOKED"
+    REAUTHORIZATION_REQUIRED = "REAUTHORIZATION_REQUIRED"
+    RESTRICTED = "RESTRICTED"
+    TEMPORARILY_RATE_LIMITED = "TEMPORARILY_RATE_LIMITED"
+    SUSPENDED = "SUSPENDED"
+
+
+class DestinationType(str, Enum):
+    GROUP = "GROUP"
+    SUPERGROUP = "SUPERGROUP"
+    FORUM = "FORUM"
+    CHANNEL = "CHANNEL"
+
+
+class CampaignStatus(str, Enum):
+    DRAFT = "DRAFT"
+    SCHEDULED = "SCHEDULED"
+    ACTIVE = "ACTIVE"
+    PAUSED = "PAUSED"
+    COMPLETED = "COMPLETED"
+    FAILED = "FAILED"
+    CANCELLED = "CANCELLED"
+    SUSPENDED = "SUSPENDED"
+    ARCHIVED = "ARCHIVED"
+
+
+class DeliveryStatus(str, Enum):
+    PENDING = "PENDING"
+    SUCCESS = "SUCCESS"
+    FAILED = "FAILED"
+    SKIPPED = "SKIPPED"
+    RETRYING = "RETRYING"
+
+
+class ScheduleType(str, Enum):
+    ONCE = "ONCE"
+    INTERVAL = "INTERVAL"  # Every N minutes/hours
+    DAILY = "DAILY"     # At specific times daily
+    WEEKLY = "WEEKLY"
+    MONTHLY = "MONTHLY"
+    CUSTOM_DATES = "CUSTOM_DATES"

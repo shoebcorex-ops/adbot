@@ -1,0 +1,6 @@
+{
+  "name": "Telegram Ad Scheduler Dashboard",
+  "description": "Production-ready Telegram advertisement scheduler with a secure MTProto Telethon authorization flow, Aiogram bot, Celery task engine, and visual admin dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
